@@ -66,49 +66,49 @@ final class DoubleWidthTests: XCTestCase {
     // _ = -1 as _UInt16
   }
 
-#if false // TODO: _ExpressibleByBuiltinIntegerLiteral
+  #if false  // TODO: _ExpressibleByBuiltinIntegerLiteral
 
-  func testLiterals_LargeSigned() {
-    let a: _Int256 =
-    0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-    let b: _Int256 =
-    -0x8000000000000000000000000000000000000000000000000000000000000000
-    XCTAssertEqual(a, _Int256.max)
-    XCTAssertEqual(b, _Int256.min)
-  }
+    func testLiterals_LargeSigned() {
+      let a: _Int256 =
+        0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+      let b: _Int256 =
+        -0x8000000000000000000000000000000000000000000000000000000000000000
+      XCTAssertEqual(a, _Int256.max)
+      XCTAssertEqual(b, _Int256.min)
+    }
 
-  func testLiterals_LargeSigned_Underflow() {
-    // TODO: expectCrashLater()
-    // _ = -0x8000000000000000000000000000000000000000000000000000000000000001
-    // as _Int256
-  }
+    func testLiterals_LargeSigned_Underflow() {
+      // TODO: expectCrashLater()
+      // _ = -0x8000000000000000000000000000000000000000000000000000000000000001
+      // as _Int256
+    }
 
-  func testLiterals_LargeSigned_Overflow() {
-    // TODO: expectCrashLater()
-    // _ = 0x8000000000000000000000000000000000000000000000000000000000000000
-    // as _Int256
-  }
+    func testLiterals_LargeSigned_Overflow() {
+      // TODO: expectCrashLater()
+      // _ = 0x8000000000000000000000000000000000000000000000000000000000000000
+      // as _Int256
+    }
 
-  func testLiterals_LargeUnsigned() {
-    let a: _UInt256 =
-    0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-    let b: _UInt256 = 0
-    XCTAssertEqual(a, _UInt256.max)
-    XCTAssertEqual(b, _UInt256.min)
-  }
+    func testLiterals_LargeUnsigned() {
+      let a: _UInt256 =
+        0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+      let b: _UInt256 = 0
+      XCTAssertEqual(a, _UInt256.max)
+      XCTAssertEqual(b, _UInt256.min)
+    }
 
-  func testLiterals_LargeUnsigned_Underflow() {
-    // TODO: expectCrashLater()
-    // _ = -1 as _UInt256
-  }
+    func testLiterals_LargeUnsigned_Underflow() {
+      // TODO: expectCrashLater()
+      // _ = -1 as _UInt256
+    }
 
-  func testLiterals_LargeUnsigned_Overflow() {
-    // TODO: expectCrashLater()
-    // _ = 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0
-    // as _UInt256
-  }
+    func testLiterals_LargeUnsigned_Overflow() {
+      // TODO: expectCrashLater()
+      // _ = 0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff0
+      // as _UInt256
+    }
 
-#endif // TODO: _ExpressibleByBuiltinIntegerLiteral
+  #endif  // TODO: _ExpressibleByBuiltinIntegerLiteral
 
   func testArithmetic_Unsigned() {
     let x: _UInt16 = 1000
@@ -151,11 +151,12 @@ final class DoubleWidthTests: XCTestCase {
       XCTAssertEqual(String(lhs / rhs), "23051931251193218442")
     }
     do {
-      let lhs = _UInt256("96467201117289166187766181030232879447148862859323917044548749804018359008044")!
+      let lhs = _UInt256(
+        "96467201117289166187766181030232879447148862859323917044548749804018359008044")!
       let rhs = _UInt256("4646260627574879223760172113656436161581617773435991717024")!
       XCTAssertEqual(String(lhs / rhs), "20762331011904583253")
     }
-    
+
     XCTAssertTrue((0xff01 as _UInt16).multipliedFullWidth(by: 0x101) == (high: 256, low: 1))
   }
 
@@ -240,7 +241,7 @@ final class DoubleWidthTests: XCTestCase {
 
     XCTAssertTrue(_Int16.min.magnitude == Int16.min.magnitude)
     XCTAssertTrue((-42 as _Int16).magnitude == (-42 as Int16).magnitude)
-    XCTAssertTrue(_Int16().magnitude == Int16(0).magnitude) // See SR-6602.
+    XCTAssertTrue(_Int16().magnitude == Int16(0).magnitude)  // See SR-6602.
     XCTAssertTrue((42 as _Int16).magnitude == (42 as Int16).magnitude)
     XCTAssertTrue(_Int16.max.magnitude == Int16.max.magnitude)
   }
@@ -416,7 +417,7 @@ final class DoubleWidthTests: XCTestCase {
     // _ = _UInt16(-1)
   }
 
-  func testConversions_ToAndFromString<Number: FixedWidthInteger>(
+  func checkConversionsToAndFromString<Number: FixedWidthInteger>(
     _ expectedNumber: Number,
     _ expectedString: String,
     radix: Int,
@@ -429,8 +430,8 @@ final class DoubleWidthTests: XCTestCase {
     XCTAssertEqual(expectedNumber, actualNumber, file: file, line: line)
   }
 
-  func testConversions_ToAndFromString_Binary() {
-    testConversions_ToAndFromString(
+  func testConversionsToAndFromStringBinary() {
+    checkConversionsToAndFromString(
       _Int128.max,
       """
       111111111111111111111111111111111111111111111111111111111111111\
@@ -438,7 +439,7 @@ final class DoubleWidthTests: XCTestCase {
       """,
       radix: 2
     )
-    testConversions_ToAndFromString(
+    checkConversionsToAndFromString(
       _Int128.min,
       """
       -1000000000000000000000000000000000000000000000000000000000000000\
@@ -448,8 +449,8 @@ final class DoubleWidthTests: XCTestCase {
     )
   }
 
-  func testConversions_ToAndFromString_Decimal() {
-    testConversions_ToAndFromString(
+  func testConversionsToAndFromStringDecimal() {
+    checkConversionsToAndFromString(
       _Int256.max,
       """
       5789604461865809771178549250434395392663\
@@ -457,7 +458,7 @@ final class DoubleWidthTests: XCTestCase {
       """,
       radix: 10
     )
-    testConversions_ToAndFromString(
+    checkConversionsToAndFromString(
       _Int256.min,
       """
       -5789604461865809771178549250434395392663\
@@ -467,8 +468,8 @@ final class DoubleWidthTests: XCTestCase {
     )
   }
 
-  func testConversions_ToAndFromString_Hexadecimal() {
-    testConversions_ToAndFromString(
+  func testConversionsToAndFromStringHexadecimal() {
+    checkConversionsToAndFromString(
       _Int512.max,
       """
       7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\
@@ -476,7 +477,7 @@ final class DoubleWidthTests: XCTestCase {
       """,
       radix: 16
     )
-    testConversions_ToAndFromString(
+    checkConversionsToAndFromString(
       _Int512.min,
       """
       -8000000000000000000000000000000000000000000000000000000000000000\
@@ -522,7 +523,7 @@ final class DoubleWidthTests: XCTestCase {
     checkUnsignedIntegerConformance(0 as _UInt128)
     checkUnsignedIntegerConformance(0 as _UInt1024)
   }
-  
+
   func testMultiplyOverflow() {
     XCTAssertFalse(_Int128(-1).multipliedReportingOverflow(by: 0).overflow)
   }

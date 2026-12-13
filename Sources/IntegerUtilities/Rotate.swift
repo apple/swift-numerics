@@ -20,11 +20,12 @@ extension FixedWidthInteger {
     // count using Self.bitWidth and not Magnitude.bitWidth or zero.
     let bitPattern = Magnitude(truncatingIfNeeded: self)
     let countComplement = Self.bitWidth &- count
-    return Self(truncatingIfNeeded:
-      bitPattern &>> count | bitPattern &<< countComplement
+    return Self(
+      truncatingIfNeeded:
+        bitPattern &>> count | bitPattern &<< countComplement
     )
   }
-  
+
   /// `self` rotated bitwise right by `count` bits.
   ///
   /// Equivalent to `rotated(left: 0 &- count)`.
@@ -32,7 +33,7 @@ extension FixedWidthInteger {
   public func rotated<Count: BinaryInteger>(right count: Count) -> Self {
     rotateImplementation(right: Int(truncatingIfNeeded: count))
   }
-  
+
   /// `self` rotated bitwise left by `count` bits.
   ///
   /// Equivalent to `rotated(right: 0 &- count)`.

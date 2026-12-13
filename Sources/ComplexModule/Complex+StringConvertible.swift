@@ -17,7 +17,7 @@ extension Complex: CustomStringConvertible {
 }
 
 #if compiler(>=6.0)
-@_unavailableInEmbedded
+  @_unavailableInEmbedded
 #endif
 extension Complex: CustomDebugStringConvertible {
   public var debugDescription: String {

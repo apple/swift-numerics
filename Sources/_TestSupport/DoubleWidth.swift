@@ -43,7 +43,7 @@
 /// The `DoubleWidth` type is not intended as a replacement for a variable-width
 /// integer type. Nesting `DoubleWidth` instances, in particular, may result in
 /// undesirable performance.
-public struct DoubleWidth<Base : FixedWidthInteger> {
+public struct DoubleWidth<Base: FixedWidthInteger> {
   public typealias High = Base
   public typealias Low = Base.Magnitude
 
@@ -90,7 +90,7 @@ extension DoubleWidth {
   //
   // For that reason, we'll include an internal initializer that takes two
   // separate arguments.
-  
+
   /// Creates a new instance from the given tuple of high and low parts.
   ///
   /// Equivalent to
@@ -100,48 +100,52 @@ extension DoubleWidth {
   internal init(_ _high: High, _ low: Low) {
     self.init((_high, low))
   }
-  
+
   /// Zero.
   public init() {
     self.init(0, 0)
   }
 }
 
-extension DoubleWidth : CustomStringConvertible {
+extension DoubleWidth: CustomStringConvertible {
   public var description: String {
     return String(self, radix: 10)
   }
 }
 
-extension DoubleWidth : CustomDebugStringConvertible {
+extension DoubleWidth: CustomDebugStringConvertible {
   public var debugDescription: String {
     return "(\(_storage.high), \(_storage.low))"
   }
 }
 
-extension DoubleWidth : Equatable {
-  public static func ==(lhs: DoubleWidth, rhs: DoubleWidth) -> Bool {
+extension DoubleWidth: Equatable {
+  public static func == (lhs: DoubleWidth, rhs: DoubleWidth) -> Bool {
     return lhs._storage.low == rhs._storage.low
-        && lhs._storage.high == rhs._storage.high
+      && lhs._storage.high == rhs._storage.high
   }
 }
 
-extension DoubleWidth : Comparable {
-  public static func <(lhs: DoubleWidth, rhs: DoubleWidth) -> Bool {
-    if lhs._storage.high < rhs._storage.high { return true }
-    else if lhs._storage.high > rhs._storage.high { return false }
-    else { return lhs._storage.low < rhs._storage.low }
+extension DoubleWidth: Comparable {
+  public static func < (lhs: DoubleWidth, rhs: DoubleWidth) -> Bool {
+    if lhs._storage.high < rhs._storage.high {
+      return true
+    } else if lhs._storage.high > rhs._storage.high {
+      return false
+    } else {
+      return lhs._storage.low < rhs._storage.low
+    }
   }
 }
 
-extension DoubleWidth : Hashable {
+extension DoubleWidth: Hashable {
   public func hash(into hasher: inout Hasher) {
     hasher.combine(low)
     hasher.combine(high)
   }
 }
 
-extension DoubleWidth : Numeric {
+extension DoubleWidth: Numeric {
   public typealias Magnitude = DoubleWidth<Low>
 
   public var magnitude: Magnitude {
@@ -157,17 +161,17 @@ extension DoubleWidth : Numeric {
     self.init(High(_magnitude._storage.high), _magnitude._storage.low)
   }
 
-  public init<T : BinaryInteger>(_ source: T) {
+  public init<T: BinaryInteger>(_ source: T) {
     guard let result = DoubleWidth<Base>(exactly: source) else {
       preconditionFailure("Value is outside the representable range")
     }
     self = result
   }
 
-  public init?<T : BinaryInteger>(exactly source: T) {
+  public init?<T: BinaryInteger>(exactly source: T) {
     // Can't represent a negative 'source' if Base is unsigned.
     guard DoubleWidth.isSigned || source >= 0 else { return nil }
-    
+
     // Is 'source' entirely representable in Low?
     if let low = Low(exactly: source.magnitude) {
       self.init(source < (0 as T) ? (~0, ~low &+ 1) : (0, low))
@@ -176,7 +180,7 @@ extension DoubleWidth : Numeric {
       // would've taken the first branch.
       let lowInT = source & T(~0 as Low)
       let highInT = source >> Low.bitWidth
-      
+
       let low = Low(lowInT)
       guard let high = High(exactly: highInT) else { return nil }
       self.init(high, low)
@@ -191,9 +195,10 @@ extension DoubleWidth {
 
     public init(_ value: DoubleWidth<Base>) {
       // Multiples of word size only.
-      guard Base.bitWidth == Base.Magnitude.bitWidth &&
-        (UInt.bitWidth % Base.bitWidth == 0 ||
-        Base.bitWidth % UInt.bitWidth == 0) else {
+      guard
+        Base.bitWidth == Base.Magnitude.bitWidth
+          && (UInt.bitWidth % Base.bitWidth == 0 || Base.bitWidth % UInt.bitWidth == 0)
+      else {
         fatalError("Access to words is not supported on this type")
       }
       self._high = value._storage.high.words
@@ -205,7 +210,7 @@ extension DoubleWidth {
 
 extension DoubleWidth.Words: RandomAccessCollection {
   public typealias Index = Int
-  
+
   public var startIndex: Index {
     return 0
   }
@@ -213,7 +218,7 @@ extension DoubleWidth.Words: RandomAccessCollection {
   public var endIndex: Index {
     return count
   }
-  
+
   public var count: Int {
     if Base.bitWidth < UInt.bitWidth { return 1 }
     return _low.count + _high.count
@@ -223,17 +228,17 @@ extension DoubleWidth.Words: RandomAccessCollection {
     if Base.bitWidth < UInt.bitWidth {
       precondition(i == 0, "Invalid index")
       assert(2 * Base.bitWidth <= UInt.bitWidth)
-      return _low.first! | (_high.first! &<< Base.bitWidth._lowWord) 
+      return _low.first! | (_high.first! &<< Base.bitWidth._lowWord)
     }
     if i < _low.count {
       return _low[i + _low.startIndex]
     }
-    
+
     return _high[i - _low.count + _high.startIndex]
   }
 }
 
-extension DoubleWidth : FixedWidthInteger {
+extension DoubleWidth: FixedWidthInteger {
   public var words: Words {
     return Words(self)
   }
@@ -255,25 +260,25 @@ extension DoubleWidth : FixedWidthInteger {
   }
 
   public func addingReportingOverflow(_ rhs: DoubleWidth)
-    -> (partialValue: DoubleWidth, overflow: Bool) {
+    -> (partialValue: DoubleWidth, overflow: Bool)
+  {
     let (low, lowOverflow) =
       _storage.low.addingReportingOverflow(rhs._storage.low)
     let (high, highOverflow) =
       _storage.high.addingReportingOverflow(rhs._storage.high)
     let result = (high &+ (lowOverflow ? 1 : 0), low)
-    let overflow = highOverflow ||
-      high == Base.max && lowOverflow
+    let overflow = highOverflow || high == Base.max && lowOverflow
     return (partialValue: DoubleWidth(result), overflow: overflow)
   }
   public func subtractingReportingOverflow(_ rhs: DoubleWidth)
-    -> (partialValue: DoubleWidth, overflow: Bool) {
+    -> (partialValue: DoubleWidth, overflow: Bool)
+  {
     let (low, lowOverflow) =
       _storage.low.subtractingReportingOverflow(rhs._storage.low)
     let (high, highOverflow) =
       _storage.high.subtractingReportingOverflow(rhs._storage.high)
     let result = (high &- (lowOverflow ? 1 : 0), low)
-    let overflow = highOverflow ||
-      high == Base.min && lowOverflow
+    let overflow = highOverflow || high == Base.min && lowOverflow
     return (partialValue: DoubleWidth(result), overflow: overflow)
   }
 
@@ -297,15 +302,17 @@ extension DoubleWidth : FixedWidthInteger {
       return (DoubleWidth(quotient), DoubleWidth(remainder))
     }
     let isNegative = (self.high < (0 as High)) != (other.high < (0 as High))
-    let quotient_ = isNegative
+    let signedQuotient =
+      isNegative
       ? quotient == DoubleWidth.min.magnitude
         ? DoubleWidth.min
         : 0 - DoubleWidth(quotient)
       : DoubleWidth(quotient)
-    let remainder_ = self.high < (0 as High)
+    let signedRemainder =
+      self.high < (0 as High)
       ? 0 - DoubleWidth(remainder)
       : DoubleWidth(remainder)
-    return (quotient_, remainder_)
+    return (signedQuotient, signedRemainder)
   }
 
   public func dividedReportingOverflow(
@@ -325,7 +332,7 @@ extension DoubleWidth : FixedWidthInteger {
     if DoubleWidth.isSigned && other == -1 && self == .min { return (0, true) }
     return (quotientAndRemainder(dividingBy: other).remainder, false)
   }
-  
+
   // When using a pre-Swift 6.0 runtime, `&*` is not a protocol requirement of
   // FixedWidthInteger, which results in the default implementation of this
   // operation ending up recursively calling itself forever. In order to avoid
@@ -333,39 +340,39 @@ extension DoubleWidth : FixedWidthInteger {
   public func multipliedFullWidth(
     by other: DoubleWidth
   ) -> (high: DoubleWidth, low: DoubleWidth.Magnitude) {
-    let isNegative = DoubleWidth.isSigned &&
-      (self < (0 as DoubleWidth)) != (other < (0 as DoubleWidth))
+    let isNegative =
+      DoubleWidth.isSigned && (self < (0 as DoubleWidth)) != (other < (0 as DoubleWidth))
 
     func mul(_ x: Low, _ y: Low) -> (partial: Low, carry: Low) {
       let (high, low) = x.multipliedFullWidth(by: y)
       return (low, high)
     }
-        
+
     func sum(_ x: Low, _ y: Low, _ z: Low) -> (partial: Low, carry: Low) {
       let (sum1, overflow1) = x.addingReportingOverflow(y)
       let (sum2, overflow2) = sum1.addingReportingOverflow(z)
       let carry: Low = (overflow1 ? 1 : 0) + (overflow2 ? 1 : 0)
       return (sum2, carry)
     }
-        
+
     let lhs = self.magnitude
     let rhs = other.magnitude
-        
+
     let a = mul(rhs._storage.low, lhs._storage.low)
     let b = mul(rhs._storage.low, lhs._storage.high)
     let c = mul(rhs._storage.high, lhs._storage.low)
     let d = mul(rhs._storage.high, lhs._storage.high)
-        
+
     let mid1 = sum(a.carry, b.partial, c.partial)
     let mid2 = sum(b.carry, c.carry, d.partial)
-        
+
     let low =
       DoubleWidth<Low>(mid1.partial, a.partial)
     let (sum_, overflow_) =
       mid1.carry.addingReportingOverflow(mid2.partial)
     let high =
       DoubleWidth(High(mid2.carry + d.carry + (overflow_ ? 1 : 0)), sum_)
-        
+
     if isNegative {
       let (lowComplement, overflow) = (~low).addingReportingOverflow(1)
       return (~high + (overflow ? 1 : 0 as DoubleWidth), lowComplement)
@@ -385,63 +392,61 @@ extension DoubleWidth : FixedWidthInteger {
     }
     let isNegative =
       (self.high < (0 as High)) != (other.high.high < (0 as High))
-    let quotient_ = isNegative
+    let signedQuotient =
+      isNegative
       ? quotient == DoubleWidth.min.magnitude
         ? DoubleWidth.min
         : 0 - DoubleWidth(quotient)
       : DoubleWidth(quotient)
-    let remainder_ = other.high.high < (0 as High)
+    let signedRemainder =
+      other.high.high < (0 as High)
       ? 0 - DoubleWidth(remainder)
       : DoubleWidth(remainder)
-    return (quotient_, remainder_)
+    return (signedQuotient, signedRemainder)
   }
 
-  public static func &=(
+  public static func &= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
     lhs._storage.low &= rhs._storage.low
     lhs._storage.high &= rhs._storage.high
   }
-  public static func |=(
+  public static func |= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
     lhs._storage.low |= rhs._storage.low
     lhs._storage.high |= rhs._storage.high
   }
-  public static func ^=(
+  public static func ^= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
     lhs._storage.low ^= rhs._storage.low
     lhs._storage.high ^= rhs._storage.high
   }
 
-  public static func <<=(lhs: inout DoubleWidth, rhs: DoubleWidth) {
+  public static func <<= (lhs: inout DoubleWidth, rhs: DoubleWidth) {
     if DoubleWidth.isSigned && rhs < (0 as DoubleWidth) {
       lhs >>= 0 - rhs
       return
     }
-    
+
     // Shift is larger than this type's bit width.
-    if rhs._storage.high != (0 as High) ||
-      rhs._storage.low >= DoubleWidth.bitWidth
-    {
+    if rhs._storage.high != (0 as High) || rhs._storage.low >= DoubleWidth.bitWidth {
       lhs = 0
       return
     }
 
     lhs &<<= rhs
   }
-  
-  public static func >>=(lhs: inout DoubleWidth, rhs: DoubleWidth) {
+
+  public static func >>= (lhs: inout DoubleWidth, rhs: DoubleWidth) {
     if DoubleWidth.isSigned && rhs < (0 as DoubleWidth) {
       lhs <<= 0 - rhs
       return
     }
 
     // Shift is larger than this type's bit width.
-    if rhs._storage.high != (0 as High) ||
-      rhs._storage.low >= DoubleWidth.bitWidth
-    {
+    if rhs._storage.high != (0 as High) || rhs._storage.low >= DoubleWidth.bitWidth {
       lhs = lhs < (0 as DoubleWidth) ? ~0 : 0
       return
     }
@@ -468,13 +473,12 @@ extension DoubleWidth : FixedWidthInteger {
     return reduced
   }
 
-  public static func &<<=(lhs: inout DoubleWidth, rhs: DoubleWidth) {
+  public static func &<<= (lhs: inout DoubleWidth, rhs: DoubleWidth) {
     let rhs = rhs._masked()
 
     guard rhs._storage.low < Base.bitWidth else {
       lhs._storage.high = High(
-        truncatingIfNeeded: lhs._storage.low &<<
-          (rhs._storage.low &- Low(Base.bitWidth)))
+        truncatingIfNeeded: lhs._storage.low &<< (rhs._storage.low &- Low(Base.bitWidth)))
       lhs._storage.low = 0
       return
     }
@@ -482,18 +486,16 @@ extension DoubleWidth : FixedWidthInteger {
     guard rhs._storage.low != (0 as Low) else { return }
     lhs._storage.high &<<= High(rhs._storage.low)
     lhs._storage.high |= High(
-      truncatingIfNeeded: lhs._storage.low &>>
-        (Low(Base.bitWidth) &- rhs._storage.low))
+      truncatingIfNeeded: lhs._storage.low &>> (Low(Base.bitWidth) &- rhs._storage.low))
     lhs._storage.low &<<= rhs._storage.low
   }
-  
-  public static func &>>=(lhs: inout DoubleWidth, rhs: DoubleWidth) {
+
+  public static func &>>= (lhs: inout DoubleWidth, rhs: DoubleWidth) {
     let rhs = rhs._masked()
 
     guard rhs._storage.low < Base.bitWidth else {
       lhs._storage.low = Low(
-        truncatingIfNeeded: lhs._storage.high &>>
-          High(rhs._storage.low &- Low(Base.bitWidth)))
+        truncatingIfNeeded: lhs._storage.high &>> High(rhs._storage.low &- Low(Base.bitWidth)))
       lhs._storage.high = lhs._storage.high < (0 as High) ? ~0 : 0
       return
     }
@@ -501,11 +503,9 @@ extension DoubleWidth : FixedWidthInteger {
     guard rhs._storage.low != (0 as Low) else { return }
     lhs._storage.low &>>= rhs._storage.low
     lhs._storage.low |= Low(
-      truncatingIfNeeded: lhs._storage.high &<<
-        High(Low(Base.bitWidth) &- rhs._storage.low))
+      truncatingIfNeeded: lhs._storage.high &<< High(Low(Base.bitWidth) &- rhs._storage.low))
     lhs._storage.high &>>= High(rhs._storage.low)
   }
-  
 
   // FIXME(integers): remove this once the operators are back to Numeric
   public static func + (
@@ -516,7 +516,7 @@ extension DoubleWidth : FixedWidthInteger {
     return lhs
   }
 
-  public static func +=(
+  public static func += (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
     let (result, overflow) = lhs.addingReportingOverflow(rhs)
@@ -533,7 +533,7 @@ extension DoubleWidth : FixedWidthInteger {
     return lhs
   }
 
-  public static func -=(
+  public static func -= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
     let (result, overflow) = lhs.subtractingReportingOverflow(rhs)
@@ -550,10 +550,10 @@ extension DoubleWidth : FixedWidthInteger {
     return lhs
   }
 
-  public static func *=(
+  public static func *= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
-    let (result, overflow) = lhs.multipliedReportingOverflow(by:rhs)
+    let (result, overflow) = lhs.multipliedReportingOverflow(by: rhs)
     precondition(!overflow, "Overflow in *=")
     lhs = result
   }
@@ -567,10 +567,10 @@ extension DoubleWidth : FixedWidthInteger {
     return lhs
   }
 
-  public static func /=(
+  public static func /= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
-    let (result, overflow) = lhs.dividedReportingOverflow(by:rhs)
+    let (result, overflow) = lhs.dividedReportingOverflow(by: rhs)
     precondition(!overflow, "Overflow in /=")
     lhs = result
   }
@@ -584,31 +584,31 @@ extension DoubleWidth : FixedWidthInteger {
     return lhs
   }
 
-  public static func %=(
+  public static func %= (
     lhs: inout DoubleWidth, rhs: DoubleWidth
   ) {
-    let (result, overflow) = lhs.remainderReportingOverflow(dividingBy:rhs)
+    let (result, overflow) = lhs.remainderReportingOverflow(dividingBy: rhs)
     precondition(!overflow, "Overflow in %=")
     lhs = result
   }
-  
-  public static func &+(
+
+  public static func &+ (
     lhs: DoubleWidth, rhs: DoubleWidth
   ) -> DoubleWidth {
     let (low, carry) = lhs.low.addingReportingOverflow(rhs.low)
     let high = lhs.high &+ rhs.high &+ (carry ? 1 : 0)
     return DoubleWidth(high, low)
   }
-  
-  public static func &-(
+
+  public static func &- (
     lhs: DoubleWidth, rhs: DoubleWidth
   ) -> DoubleWidth {
     let (low, borrow) = lhs.low.subtractingReportingOverflow(rhs.low)
     let high = lhs.high &- rhs.high &- (borrow ? 1 : 0)
     return DoubleWidth(high, low)
   }
-  
-  public static func &*(
+
+  public static func &* (
     lhs: DoubleWidth, rhs: DoubleWidth
   ) -> DoubleWidth {
     let p00 = lhs.low.multipliedFullWidth(by: rhs.low)
@@ -648,7 +648,7 @@ extension DoubleWidth : FixedWidthInteger {
   }
 }
 
-extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
+extension DoubleWidth: UnsignedInteger where Base: UnsignedInteger {
   /// Returns the quotient and remainder after dividing a triple-width magnitude
   /// `lhs` by a double-width magnitude `rhs`.
   ///
@@ -663,12 +663,13 @@ extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
     assert(Magnitude(lhs.high, lhs.mid) < rhs)
 
     guard lhs.high != (0 as Low) else {
-      let lhs_ = Magnitude(lhs.mid, lhs.low)
-      return lhs_ < rhs ? (0, lhs_) : (1, lhs_ &- rhs)
+      let lhsMagnitude = Magnitude(lhs.mid, lhs.low)
+      return lhsMagnitude < rhs ? (0, lhsMagnitude) : (1, lhsMagnitude &- rhs)
     }
 
     // Estimate the quotient.
-    var quotient = lhs.high == rhs.high
+    var quotient =
+      lhs.high == rhs.high
       ? Low.max
       : rhs.high.dividingFullWidth((lhs.high, lhs.mid)).quotient
     // Compute quotient * rhs.
@@ -709,13 +710,16 @@ extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
 
     if rhs.high == (0 as Low) {
       let a = lhs.high.high % rhs.low
-      let b = a == (0 as Low)
+      let b =
+        a == (0 as Low)
         ? lhs.high.low % rhs.low
         : rhs.low.dividingFullWidth((a, lhs.high.low)).remainder
-      let (x, c) = b == (0 as Low)
+      let (x, c) =
+        b == (0 as Low)
         ? lhs.low.high.quotientAndRemainder(dividingBy: rhs.low)
         : rhs.low.dividingFullWidth((b, lhs.low.high))
-      let (y, d) = c == (0 as Low)
+      let (y, d) =
+        c == (0 as Low)
         ? lhs.low.low.quotientAndRemainder(dividingBy: rhs.low)
         : rhs.low.dividingFullWidth((c, lhs.low.low))
       return (Magnitude(x, y), Magnitude(0, d))
@@ -726,7 +730,8 @@ extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
     let rhs = rhs &<< shift
     let lhs = lhs &<< shift
     if lhs.high.high == (0 as Low)
-      && Magnitude(lhs.high.low, lhs.low.high) < rhs {
+      && Magnitude(lhs.high.low, lhs.low.high) < rhs
+    {
       let (quotient, remainder) =
         Magnitude._divide((lhs.high.low, lhs.low.high, lhs.low.low), by: rhs)
       return (Magnitude(0, quotient), remainder &>> shift)
@@ -759,7 +764,8 @@ extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
 
     if rhs.high == (0 as Low) {
       let (x, a) = lhs.high.quotientAndRemainder(dividingBy: rhs.low)
-      let (y, b) = a == (0 as Low)
+      let (y, b) =
+        a == (0 as Low)
         ? lhs.low.quotientAndRemainder(dividingBy: rhs.low)
         : rhs.low.dividingFullWidth((a, lhs.low))
       return (Magnitude(x, y), Magnitude(0, b))
@@ -778,5 +784,5 @@ extension DoubleWidth : UnsignedInteger where Base : UnsignedInteger {
   }
 }
 
-extension DoubleWidth : SignedNumeric, SignedInteger
-  where Base : SignedInteger {}
+extension DoubleWidth: SignedNumeric, SignedInteger
+where Base: SignedInteger {}
