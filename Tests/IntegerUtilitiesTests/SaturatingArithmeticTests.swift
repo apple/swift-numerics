@@ -15,10 +15,10 @@ import XCTest
 import _TestSupport
 
 final class IntegerUtilitiesSaturatingTests: XCTestCase {
-  
+
   func testSaturatingAddSigned() {
-    for a in Int8.min ... Int8.max {
-      for b in Int8.min ... Int8.max {
+    for a in Int8.min...Int8.max {
+      for b in Int8.min...Int8.max {
         let expected = Int8(clamping: Int16(a) + Int16(b))
         let observed = a.addingWithSaturation(b)
         if expected != observed {
@@ -31,10 +31,10 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingSubSigned() {
-    for a in Int8.min ... Int8.max {
-      for b in Int8.min ... Int8.max {
+    for a in Int8.min...Int8.max {
+      for b in Int8.min...Int8.max {
         let expected = Int8(clamping: Int16(a) - Int16(b))
         let observed = a.subtractingWithSaturation(b)
         if expected != observed {
@@ -47,9 +47,9 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingNegSigned() {
-    for a in Int8.min ... Int8.max {
+    for a in Int8.min...Int8.max {
       let expected = Int8(clamping: 0 - Int16(a))
       let observed = a.negatedWithSaturation()
       if expected != observed {
@@ -61,10 +61,10 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingMulSigned() {
-    for a in Int8.min ... Int8.max {
-      for b in Int8.min ... Int8.max {
+    for a in Int8.min...Int8.max {
+      for b in Int8.min...Int8.max {
         let expected = Int8(clamping: Int16(a) * Int16(b))
         let observed = a.multipliedWithSaturation(by: b)
         if expected != observed {
@@ -77,10 +77,10 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingAddUnsigned() {
-    for a in UInt8.min ... UInt8.max {
-      for b in UInt8.min ... UInt8.max {
+    for a in UInt8.min...UInt8.max {
+      for b in UInt8.min...UInt8.max {
         let expected = UInt8(clamping: UInt16(a) + UInt16(b))
         let observed = a.addingWithSaturation(b)
         if expected != observed {
@@ -93,10 +93,10 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingSubUnsigned() {
-    for a in UInt8.min ... UInt8.max {
-      for b in UInt8.min ... UInt8.max {
+    for a in UInt8.min...UInt8.max {
+      for b in UInt8.min...UInt8.max {
         let expected = UInt8(clamping: Int16(a) - Int16(b))
         let observed = a.subtractingWithSaturation(b)
         if expected != observed {
@@ -109,9 +109,9 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingNegUnsigned() {
-    for a in UInt8.min ... UInt8.max {
+    for a in UInt8.min...UInt8.max {
       let observed = a.negatedWithSaturation()
       if 0 != observed {
         print("Error found in (\(a)).negatedWithSaturation().")
@@ -122,10 +122,10 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingMulUnsigned() {
-    for a in UInt8.min ... UInt8.max {
-      for b in UInt8.min ... UInt8.max {
+    for a in UInt8.min...UInt8.max {
+      for b in UInt8.min...UInt8.max {
         let expected = UInt8(clamping: UInt16(a) * UInt16(b))
         let observed = a.multipliedWithSaturation(by: b)
         if expected != observed {
@@ -137,7 +137,7 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       }
     }
   }
-  
+
   func testSaturatingShift<T, C>(
     _ value: T, _ count: C, rounding rule: RoundingRule
   ) where T: FixedWidthInteger, C: FixedWidthInteger {
@@ -148,8 +148,7 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
     } else {
       let multiplier: T = 1 << count
       if multiplier <= 0 {
-        expected = value == 0 ? 0 :
-        value  < 0 ? .min : .max
+        expected = value == 0 ? 0 : value < 0 ? .min : .max
       } else {
         expected = value.multipliedWithSaturation(by: multiplier)
       }
@@ -163,30 +162,30 @@ final class IntegerUtilitiesSaturatingTests: XCTestCase {
       return
     }
   }
-  
+
   func testSaturatingShift<T: FixedWidthInteger>(
     _ type: T.Type, rounding rule: RoundingRule
   ) {
     for count in Int8.min ... .max {
       testSaturatingShift(0, count, rounding: rule)
-      for bits in 0 ..< T.bitWidth {
+      for bits in 0..<T.bitWidth {
         let msb: T.Magnitude = 1 << bits
-        let value = T(truncatingIfNeeded: msb) | .random(in: 0 ... T(msb-1))
+        let value = T(truncatingIfNeeded: msb) | .random(in: 0...T(msb - 1))
         testSaturatingShift(value, count, rounding: rule)
         testSaturatingShift(0 &- value, count, rounding: rule)
       }
     }
   }
-  
+
   func testSaturatingShifts() {
     testSaturatingShift(Int8.self, rounding: .toOdd)
     testSaturatingShift(UInt8.self, rounding: .toOdd)
     testSaturatingShift(Int.self, rounding: .toOdd)
     testSaturatingShift(UInt.self, rounding: .toOdd)
   }
-  
+
   func testEdgeCaseForNegativeCount() {
     XCTAssertEqual(1.shiftedWithSaturation(leftBy: Int.min), 0)
   }
-  
+
 }

@@ -13,7 +13,7 @@ import RealModule
 
 extension Complex: Hashable {
   @_transparent
-  public static func ==(a: Complex, b: Complex) -> Bool {
+  public static func == (a: Complex, b: Complex) -> Bool {
     // Identify all numbers with either component non-finite as a single
     // "point at infinity".
     guard a.isFinite || b.isFinite else { return true }
@@ -23,7 +23,7 @@ extension Complex: Hashable {
     // them explicitly.
     return a.x == b.x && a.y == b.y
   }
-  
+
   @_transparent
   public func hash(into hasher: inout Hasher) {
     // There are two equivalence classes to which we owe special attention:

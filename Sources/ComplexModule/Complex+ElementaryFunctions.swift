@@ -36,9 +36,9 @@
 import RealModule
 
 extension Complex: ElementaryFunctions {
-  
+
   // MARK: - exp-like functions
-  
+
   /// The complex exponential function e^z whose base `e` is the base of the
   /// natural logarithm.
   ///
@@ -60,13 +60,13 @@ extension Complex: ElementaryFunctions {
     // an unknown host library, or slight rounding disagreements between
     // the two, subtract one from the bound for a little safety margin.
     guard z.x < RealType.log(.greatestFiniteMagnitude) - 1 else {
-      let halfScale = RealType.exp(z.x/2)
+      let halfScale = RealType.exp(z.x / 2)
       let phase = Complex(RealType.cos(z.y), RealType.sin(z.y))
       return phase.multiplied(by: halfScale).multiplied(by: halfScale)
     }
     return Complex(.cos(z.y), .sin(z.y)).multiplied(by: .exp(z.x))
   }
-  
+
   @inlinable
   public static func expMinusOne(_ z: Complex) -> Complex {
     // exp(x + iy) - 1 = (exp(x) cos(y) - 1) + i exp(x) sin(y)
@@ -113,7 +113,7 @@ extension Complex: ElementaryFunctions {
     // so the -1 term is _always_ negligable). So we simply handle
     // these cases exactly the same as exp(z).
     guard z.x < RealType.log(.greatestFiniteMagnitude) - 1 else {
-      let halfScale = RealType.exp(z.x/2)
+      let halfScale = RealType.exp(z.x / 2)
       let phase = Complex(RealType.cos(z.y), RealType.sin(z.y))
       return phase.multiplied(by: halfScale).multiplied(by: halfScale)
     }
@@ -123,7 +123,7 @@ extension Complex: ElementaryFunctions {
       .exp(z.x) * .sin(z.y)
     )
   }
-  
+
   // cosh(x + iy) = cosh(x) cos(y) + i sinh(x) sin(y).
   //
   // Like exp, cosh is entire, so we do not need to worry about where
@@ -145,8 +145,8 @@ extension Complex: ElementaryFunctions {
         RealType.cos(z.y),
         RealType(signOf: z.x, magnitudeOf: 1) * RealType.sin(z.y)
       )
-      let firstScale = RealType.exp(z.x.magnitude/2)
-      let secondScale = firstScale/2
+      let firstScale = RealType.exp(z.x.magnitude / 2)
+      let secondScale = firstScale / 2
       return phase.multiplied(by: firstScale).multiplied(by: secondScale)
     }
     // Future optimization opportunity: expm1 is faster than cosh/sinh
@@ -166,7 +166,7 @@ extension Complex: ElementaryFunctions {
       RealType.sinh(z.x) * RealType.sin(z.y)
     )
   }
-  
+
   // sinh(x + iy) = sinh(x) cos(y) + i cosh(x) sin(y)
   //
   // See cosh above for algorithm details.
@@ -178,8 +178,8 @@ extension Complex: ElementaryFunctions {
         RealType(signOf: z.x, magnitudeOf: RealType.cos(z.y)),
         RealType.sin(z.y)
       )
-      let firstScale = RealType.exp(z.x.magnitude/2)
-      let secondScale = firstScale/2
+      let firstScale = RealType.exp(z.x.magnitude / 2)
+      let secondScale = firstScale / 2
       return phase.multiplied(by: firstScale).multiplied(by: secondScale)
     }
     return Complex(
@@ -187,7 +187,7 @@ extension Complex: ElementaryFunctions {
       RealType.cosh(z.x) * RealType.sin(z.y)
     )
   }
-  
+
   // tanh(z) = sinh(z) / cosh(z)
   @inlinable
   public static func tanh(_ z: Complex) -> Complex {
@@ -211,27 +211,27 @@ extension Complex: ElementaryFunctions {
     // scaled). This suffices to get us up and running.
     return sinh(z) / cosh(z)
   }
-  
+
   // cos(z) = cosh(iz)
   @inlinable
   public static func cos(_ z: Complex) -> Complex {
     return cosh(Complex(-z.y, z.x))
   }
-  
+
   // sin(z) = -i*sinh(iz)
   @inlinable
   public static func sin(_ z: Complex) -> Complex {
     let w = sinh(Complex(-z.y, z.x))
     return Complex(w.y, -w.x)
   }
-  
+
   // tan(z) = -i*tanh(iz)
   @inlinable
   public static func tan(_ z: Complex) -> Complex {
     let w = tanh(Complex(-z.y, z.x))
     return Complex(w.y, -w.x)
   }
-  
+
   // MARK: - log-like functions
   @inlinable
   public static func log(_ z: Complex) -> Complex {
@@ -306,9 +306,9 @@ extension Complex: ElementaryFunctions {
     // We are not trying for sub-ulp accuracy, just a good relative error
     // bound, so for our purposes it suffices to have log u dominate the
     // result:
-    if u >= 1 || u >= Relaxed.multiplyAdd(u, u, v*v) {
+    if u >= 1 || u >= Relaxed.multiplyAdd(u, u, v * v) {
       let r = v / u
-      return Complex(.log(u) + .log(onePlus: r*r)/2, θ)
+      return Complex(.log(u) + .log(onePlus: r * r) / 2, θ)
     }
     // Here we're in the tricky case; cancellation is likely to occur.
     // Instead of the factorization used above, we will want to evaluate
@@ -317,22 +317,22 @@ extension Complex: ElementaryFunctions {
     // as exact head-tail products (u is guaranteed to be well scaled,
     // v may underflow, but if it does it doesn't matter, the u term is
     // all we need).
-    let (a,b) = Augmented.product(u, u)
-    let (c,d) = Augmented.product(v, v)
+    let (a, b) = Augmented.product(u, u)
+    let (c, d) = Augmented.product(v, v)
     // It would be nice if we could simply use a - 1, but unfortunately
     // we don't have a tight enough bound to guarantee that that expression
     // is exact; a may be as small as 1/4, so we could lose a single bit
     // to rounding if we did that.
-    var (s,e) = Augmented.sum(large: -1, small: a)
+    var (s, e) = Augmented.sum(large: -1, small: a)
     // Now we are ready to assemble the result. If cancellation happens,
     // then |c| > |e| > |b|, |d|, so this assembly order is safe. It's
     // also possible that |c| and |d| are small, but if that happens then
     // there is no significant cancellation, and the exact assembly doesn't
     // matter.
     s = (s + c) + e + b + d
-    return Complex(.log(onePlus: s)/2, θ)
+    return Complex(.log(onePlus: s) / 2, θ)
   }
-  
+
   @inlinable
   public static func log(onePlus z: Complex) -> Complex {
     // If either |x| or |y| is bounded away from the origin, we don't need
@@ -341,10 +341,10 @@ extension Complex: ElementaryFunctions {
     // vanishes (where x <= -0.5), but on this portion of the circle 1+x
     // is always exact by Sterbenz' lemma, so as long as log( ) produces
     // a good result, log(1+z) will too.
-    guard 2*z.x.magnitude < 1 && z.y.magnitude < 1 else { return log(1+z) }
+    guard 2 * z.x.magnitude < 1 && z.y.magnitude < 1 else { return log(1 + z) }
     // z is in (±0.5, ±1), so we need to evaluate more carefully.
     // The imaginary part is straightforward:
-    let θ = (1+z).phase
+    let θ = (1 + z).phase
     // For the real part, we _could_ use the same approach that we do for
     // log( ), but we'd need an extra-precise (1+x)², which can potentially
     // be quite painful to calculate. Instead, we can use an approach that
@@ -359,51 +359,51 @@ extension Complex: ElementaryFunctions {
     // So now we need to evaluate (2+x)x + y² accurately. To do this,
     // we employ augmented arithmetic; the key observation here is that
     // cancellation is only a problem when y² ≈ -(2+x)x
-    let xp2 = Augmented.sum(large: 2, small: z.x) // Known that 2 > |x|.
+    let xp2 = Augmented.sum(large: 2, small: z.x)  // Known that 2 > |x|.
     let a = Augmented.product(z.x, xp2.head)
     let y² = Augmented.product(z.y, z.y)
     let s = (a.head + y².head + a.tail + y².tail).addingProduct(z.x, xp2.tail)
-    return Complex(.log(onePlus: s)/2, θ)
+    return Complex(.log(onePlus: s) / 2, θ)
   }
-  
+
   @inlinable
   public static func acos(_ z: Complex) -> Complex {
     Complex(
-      2*RealType.atan2(y: sqrt(1-z).real, x: sqrt(1+z).real),
-      RealType.asinh((sqrt(1+z).conjugate * sqrt(1-z)).imaginary)
+      2 * RealType.atan2(y: sqrt(1 - z).real, x: sqrt(1 + z).real),
+      RealType.asinh((sqrt(1 + z).conjugate * sqrt(1 - z)).imaginary)
     )
   }
-  
+
   @inlinable
   public static func asin(_ z: Complex) -> Complex {
     Complex(
-      RealType.atan2(y: z.x, x: (sqrt(1-z) * sqrt(1+z)).real),
-      RealType.asinh((sqrt(1-z).conjugate * sqrt(1+z)).imaginary)
+      RealType.atan2(y: z.x, x: (sqrt(1 - z) * sqrt(1 + z)).real),
+      RealType.asinh((sqrt(1 - z).conjugate * sqrt(1 + z)).imaginary)
     )
   }
-  
+
   // atan(z) = -i*atanh(iz)
   @inlinable
   public static func atan(_ z: Complex) -> Complex {
     let w = atanh(Complex(-z.y, z.x))
     return Complex(w.y, -w.x)
   }
-  
+
   @inlinable
   public static func acosh(_ z: Complex) -> Complex {
     Complex(
-      RealType.asinh((sqrt(z-1).conjugate * sqrt(z+1)).real),
-      2*RealType.atan2(y: sqrt(z-1).imaginary, x: sqrt(z+1).real)
+      RealType.asinh((sqrt(z - 1).conjugate * sqrt(z + 1)).real),
+      2 * RealType.atan2(y: sqrt(z - 1).imaginary, x: sqrt(z + 1).real)
     )
   }
-  
+
   // asinh(z) = -i*asin(iz)
   @inlinable
   public static func asinh(_ z: Complex) -> Complex {
     let w = asin(Complex(-z.y, z.x))
     return Complex(w.y, -w.x)
   }
-  
+
   @inlinable
   public static func atanh(_ z: Complex) -> Complex {
     // TODO: Kahan uses a much more complicated expression here; possibly
@@ -415,9 +415,9 @@ extension Complex: ElementaryFunctions {
     // in C-family languages is use one value in the upper half plane, and
     // another in the lower. Requires some thought about the most appropriate
     // way to handle this case in Swift.
-    (log(onePlus: z) - log(onePlus:-z))/2
+    (log(onePlus: z) - log(onePlus: -z)) / 2
   }
-  
+
   // MARK: - pow-like functions
   /// `exp(w*log(z))`
   ///
@@ -430,7 +430,7 @@ extension Complex: ElementaryFunctions {
     if z.isZero { return w.real > 0 ? zero : infinity }
     return exp(w * log(z))
   }
-  
+
   @inlinable
   public static func pow(_ z: Complex, _ n: Int) -> Complex {
     if z.isZero { return n < 0 ? infinity : n == 0 ? one : zero }
@@ -443,7 +443,7 @@ extension Complex: ElementaryFunctions {
     // parity/sign interaction in the complex plane.
     return exp(log(z).multiplied(by: RealType(n)))
   }
-  
+
   @inlinable
   public static func sqrt(_ z: Complex) -> Complex {
     let lengthSquared = z.lengthSquared
@@ -456,8 +456,8 @@ extension Complex: ElementaryFunctions {
       // If x is positive, the result is just w = (u, v). If x is negative,
       // the result is (|v|, copysign(u, y)) instead.
       let norm = RealType.sqrt(lengthSquared)
-      let u = RealType.sqrt((norm + abs(z.x))/2)
-      let v: RealType = z.y / (2*u)
+      let u = RealType.sqrt((norm + abs(z.x)) / 2)
+      let v: RealType = z.y / (2 * u)
       if z.x.sign == .plus {
         return Complex(u, v)
       } else {
@@ -472,7 +472,7 @@ extension Complex: ElementaryFunctions {
     let scale = RealType.maximum(abs(z.x), abs(z.y))
     return Complex.sqrt(z.divided(by: scale)).multiplied(by: .sqrt(scale))
   }
-  
+
   @inlinable
   public static func root(_ z: Complex, _ n: Int) -> Complex {
     if z.isZero { return .zero }

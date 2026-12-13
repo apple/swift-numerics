@@ -19,7 +19,7 @@ extension Complex: AlgebraicField {
   public static var one: Complex {
     Complex(1, 0)
   }
-  
+
   /// The [complex conjugate][conj] of this value.
   ///
   /// [conj]: https://en.wikipedia.org/wiki/Complex_conjugate
@@ -27,14 +27,14 @@ extension Complex: AlgebraicField {
   public var conjugate: Complex {
     Complex(x, -y)
   }
-  
+
   @_transparent
-  public static func /=(z: inout Complex, w: Complex) {
+  public static func /= (z: inout Complex, w: Complex) {
     z = z / w
   }
-  
+
   @_transparent
-  public static func /(z: Complex, w: Complex) -> Complex {
+  public static func / (z: Complex, w: Complex) -> Complex {
     // Try the naive expression z/w = z * (conj(w) / |w|^2); if we can
     // compute this without over/underflow, everything is fine and the
     // result is correct. If not, we have to rescale and do the
@@ -43,7 +43,7 @@ extension Complex: AlgebraicField {
     guard lenSq.isNormal else { return rescaledDivide(z, w) }
     return z * w.conjugate.divided(by: lenSq)
   }
-  
+
   @usableFromInline @_alwaysEmitIntoClient @inline(never)
   internal static func rescaledDivide(_ z: Complex, _ w: Complex) -> Complex {
     if w.isZero { return .infinity }
@@ -59,7 +59,7 @@ extension Complex: AlgebraicField {
       //  after rescaling to avoid this, rather than falling through into the
       //  normal rescaling, because otherwise we might end up back in the
       //  situation where |w| ~ 1.
-      let s = 1/(RealType(RealType.radix) * .leastNormalMagnitude)
+      let s = 1 / (RealType(RealType.radix) * .leastNormalMagnitude)
       let wʹ = w.multiplied(by: s)
       let zʹ = z.multiplied(by: s)
       return zʹ / wʹ
@@ -110,14 +110,14 @@ extension Complex: AlgebraicField {
     //     rounding.
     let s = RealType(
       sign: .plus,
-      exponent: -3*w.magnitude.exponent/4,
+      exponent: -3 * w.magnitude.exponent / 4,
       significand: 1
     )
     let wʹ = w.multiplied(by: s)
     let zʹ = z.multiplied(by: s)
     return zʹ * wʹ.conjugate.divided(by: wʹ.lengthSquared)
   }
-  
+
   /// A normalized complex number with the same phase as this value.
   ///
   /// If such a value cannot be produced (because the phase of zero and
@@ -132,7 +132,7 @@ extension Complex: AlgebraicField {
     }
     return self.divided(by: magnitude).normalized
   }
-  
+
   /// The reciprocal of this value, if it can be computed without undue
   /// overflow or underflow.
   ///
@@ -168,23 +168,23 @@ extension Complex: AlgebraicField {
   /// norm (but not componentwise).
   @inlinable
   public var reciprocal: Complex? {
-    let recip = 1/self
+    let recip = 1 / self
     if recip.isNormal || isZero || !isFinite {
       return recip
     }
     return nil
   }
-  
+
   @_transparent
   public static func _relaxedAdd(_ a: Self, _ b: Self) -> Self {
     Complex(Relaxed.sum(a.x, b.x), Relaxed.sum(a.y, b.y))
   }
-  
+
   @_transparent
   public static func _relaxedMul(_ a: Self, _ b: Self) -> Self {
     Complex(
       Relaxed.sum(Relaxed.product(a.x, b.x), -Relaxed.product(a.y, b.y)),
-      Relaxed.sum(Relaxed.product(a.x, b.y),  Relaxed.product(a.y, b.x))
+      Relaxed.sum(Relaxed.product(a.x, b.y), Relaxed.product(a.y, b.x))
     )
   }
 }
