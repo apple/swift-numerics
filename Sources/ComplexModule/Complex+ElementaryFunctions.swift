@@ -341,10 +341,10 @@ extension Complex: ElementaryFunctions {
     // vanishes (where x <= -0.5), but on this portion of the circle 1+x
     // is always exact by Sterbenz' lemma, so as long as log( ) produces
     // a good result, log(1+z) will too.
-    guard 2*z.x.magnitude < 1 && z.y.magnitude < 1 else { return log(1+z) }
+    guard 2*z.x.magnitude < 1 && z.y.magnitude < 1 else { return log(Complex(1 + z.x, z.y)) }
     // z is in (±0.5, ±1), so we need to evaluate more carefully.
     // The imaginary part is straightforward:
-    let θ = (1+z).phase
+    let θ = Complex(1 + z.x, z.y).phase
     // For the real part, we _could_ use the same approach that we do for
     // log( ), but we'd need an extra-precise (1+x)², which can potentially
     // be quite painful to calculate. Instead, we can use an approach that
@@ -368,17 +368,21 @@ extension Complex: ElementaryFunctions {
   
   @inlinable
   public static func acos(_ z: Complex) -> Complex {
-    Complex(
-      2*RealType.atan2(y: sqrt(1-z).real, x: sqrt(1+z).real),
-      RealType.asinh((sqrt(1+z).conjugate * sqrt(1-z)).imaginary)
+    // Form 1 ± z componentwise; `1 ± z` via Complex arithmetic adds +0 to the
+    // imaginary part of `z`, which erases the sign of a zero on the branch cut.
+    let a = sqrt(Complex(1 - z.x, -z.y)), b = sqrt(Complex(1 + z.x, z.y))
+    return Complex(
+      2*RealType.atan2(y: a.real, x: b.real),
+      RealType.asinh((b.conjugate * a).imaginary)
     )
   }
   
   @inlinable
   public static func asin(_ z: Complex) -> Complex {
-    Complex(
-      RealType.atan2(y: z.x, x: (sqrt(1-z) * sqrt(1+z)).real),
-      RealType.asinh((sqrt(1-z).conjugate * sqrt(1+z)).imaginary)
+    let a = sqrt(Complex(1 - z.x, -z.y)), b = sqrt(Complex(1 + z.x, z.y))
+    return Complex(
+      RealType.atan2(y: z.x, x: (a * b).real),
+      RealType.asinh((a.conjugate * b).imaginary)
     )
   }
   
@@ -391,9 +395,10 @@ extension Complex: ElementaryFunctions {
   
   @inlinable
   public static func acosh(_ z: Complex) -> Complex {
-    Complex(
-      RealType.asinh((sqrt(z-1).conjugate * sqrt(z+1)).real),
-      2*RealType.atan2(y: sqrt(z-1).imaginary, x: sqrt(z+1).real)
+    let a = sqrt(Complex(z.x - 1, z.y)), b = sqrt(Complex(z.x + 1, z.y))
+    return Complex(
+      RealType.asinh((a.conjugate * b).real),
+      2*RealType.atan2(y: a.imaginary, x: b.real)
     )
   }
   

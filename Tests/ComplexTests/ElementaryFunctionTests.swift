@@ -412,6 +412,74 @@ final class ElementaryFunctionTests: XCTestCase {
     }
   }
   
+  func testBranchCutSigns<T: Real & FixedWidthFloatingPoint>(_ type: T.Type) {
+    // Complex(x, ±0) and Complex(±0, y) lie on the branch cuts of the inverse
+    // trigonometric and hyperbolic functions; the sign of the zero component
+    // selects the side of the cut that the result is taken from. The sign of
+    // a zero is preserved by negation and conjugation, so we expect
+    //   f(conj z) = conj f(z)  for all of these functions, and
+    //   f(-z) = -f(z)          for the odd ones (asin, atan, asinh, atanh).
+    // Complex.== treats +0 and -0 as equal, so compare signs explicitly. Only
+    // nonzero components are compared by sign: on a branch cut the component
+    // that jumps is never zero, and the sign of a zero result elsewhere is
+    // not what this test is about.
+    func identical(_ a: Complex<T>, _ b: Complex<T>) -> Bool {
+      // All non-finite values are a single point at infinity.
+      if !a.isFinite && !b.isFinite { return true }
+      func same(_ x: T, _ y: T) -> Bool { x == y && (x == 0 || x.sign == y.sign) }
+      return same(a.real, b.real) && same(a.imaginary, b.imaginary)
+    }
+    let zeros: [T] = [0, -0.0]
+    let values: [T] = [0.5, 1, 1.5, 2, 100]
+    var points: [Complex<T>] = []
+    for v in values {
+      for s in [v, -v] {
+        for z in zeros {
+          points.append(Complex(s, z))  // real axis
+          points.append(Complex(z, s))  // imaginary axis
+        }
+      }
+    }
+    let odd: [(String, (Complex<T>) -> Complex<T>)] = [
+      ("asin", Complex<T>.asin), ("atan", Complex<T>.atan),
+      ("asinh", Complex<T>.asinh), ("atanh", Complex<T>.atanh)
+    ]
+    let all = odd + [("acos", Complex<T>.acos), ("acosh", Complex<T>.acosh)]
+    for (name, f) in all {
+      for z in points {
+        XCTAssertTrue(identical(f(z.conjugate), f(z).conjugate),
+                      "\(name)(conj(\(z))) != conj(\(name)(\(z)))")
+      }
+    }
+    for (name, f) in odd {
+      for z in points {
+        XCTAssertTrue(identical(f(-z), -f(z)),
+                      "\(name)(-(\(z))) != -\(name)(\(z))")
+      }
+    }
+    // Negation flips the sign of a zero component (it used to be 0 - z).
+    XCTAssertEqual((-Complex<T>(1.5, 0)).imaginary.sign, .minus)
+    XCTAssertEqual((-Complex<T>(1.5,-0.0)).imaginary.sign, .plus)
+    XCTAssertEqual((-Complex<T>(0, 1.5)).real.sign, .minus)
+    // log(onePlus:) on its branch cut.
+    XCTAssert(Complex<T>.log(onePlus: Complex(-3, 0)).imaginary.isApproximatelyEqual(to: .pi))
+    XCTAssert(Complex<T>.log(onePlus: Complex(-3,-0.0)).imaginary.isApproximatelyEqual(to: -.pi))
+    // A few values from C99 Annex G.
+    let h = T.acosh(2)
+    XCTAssert(Complex<T>.asin(Complex(2, 0)).imaginary.isApproximatelyEqual(to: h))
+    XCTAssert(Complex<T>.asin(Complex(2,-0.0)).imaginary.isApproximatelyEqual(to: -h))
+    XCTAssert(Complex<T>.acos(Complex(2, 0)).imaginary.isApproximatelyEqual(to: -h))
+    XCTAssert(Complex<T>.acos(Complex(2,-0.0)).imaginary.isApproximatelyEqual(to: h))
+    XCTAssert(Complex<T>.acosh(Complex(-2, 0)).imaginary.isApproximatelyEqual(to: .pi))
+    XCTAssert(Complex<T>.acosh(Complex(-2,-0.0)).imaginary.isApproximatelyEqual(to: -.pi))
+    XCTAssert(Complex<T>.atanh(Complex(2, 0)).imaginary.isApproximatelyEqual(to: .pi/2))
+    XCTAssert(Complex<T>.atanh(Complex(2,-0.0)).imaginary.isApproximatelyEqual(to: -.pi/2))
+    XCTAssert(Complex<T>.atan(Complex(0, 2)).real.isApproximatelyEqual(to: .pi/2))
+    XCTAssert(Complex<T>.atan(Complex(-0.0, 2)).real.isApproximatelyEqual(to: -.pi/2))
+    XCTAssert(Complex<T>.asinh(Complex(0, 2)).imaginary.isApproximatelyEqual(to: .pi/2))
+    XCTAssert(Complex<T>.asinh(Complex(-0.0, 2)).imaginary.isApproximatelyEqual(to: .pi/2))
+  }
+
   func testPowR<T: Real & FixedWidthFloatingPoint>(_ type: T.Type) {
     XCTAssertEqual(Complex<T>.pow(.zero, -.one),  .infinity)
     XCTAssertEqual(Complex<T>.pow(.zero,  .zero), .infinity)
@@ -435,6 +503,7 @@ final class ElementaryFunctionTests: XCTestCase {
     testAcosh(Float.self)
     testAsinh(Float.self)
     testAtanh(Float.self)
+    testBranchCutSigns(Float.self)
     testPowR(Float.self)
     testPowN(Float.self)
   }
@@ -450,6 +519,7 @@ final class ElementaryFunctionTests: XCTestCase {
     testAcosh(Double.self)
     testAsinh(Double.self)
     testAtanh(Double.self)
+    testBranchCutSigns(Double.self)
     testPowR(Double.self)
     testPowN(Double.self)
   }
@@ -466,6 +536,7 @@ final class ElementaryFunctionTests: XCTestCase {
     testAcosh(Float80.self)
     testAsinh(Float80.self)
     testAtanh(Float80.self)
+    testBranchCutSigns(Float80.self)
     testPowR(Float80.self)
     testPowN(Float80.self)
   }

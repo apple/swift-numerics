@@ -30,6 +30,18 @@ extension Complex: AdditiveArithmetic {
     return Complex(z.x - w.x, z.y - w.y)
   }
   
+  /// Componentwise negation, so that the sign of a zero component is flipped
+  /// (`-(+0) = -0`) rather than lost to `0 - z`.
+  @_transparent
+  public static prefix func -(z: Complex) -> Complex {
+    return Complex(-z.x, -z.y)
+  }
+
+  @_transparent
+  public mutating func negate() {
+    self = -self
+  }
+
   @_transparent
   public static func +=(z: inout Complex, w: Complex) {
     z = z + w
