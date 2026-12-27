@@ -229,7 +229,14 @@ final class ArithmeticTests: XCTestCase {
     XCTAssertFalse((Complex(1, 1) / Complex(0, 0)).isFinite)
     XCTAssertFalse((Complex.infinity / Complex(0, 0)).isFinite)
     XCTAssertFalse((Complex.i / Complex(0, 0)).isFinite)
-    
+  }
+
+  func testDivisionByInfinity() {
+    XCTAssertEqual(Complex<Double>(0, 0) / Complex.infinity, .zero)
+    XCTAssertEqual(Complex<Double>(1, 1) / Complex.infinity, .zero)
+    XCTAssertFalse((Complex<Double>.infinity / Complex.infinity).isFinite)
+    XCTAssertFalse((Complex<Double>(.nan, .nan) / Complex.infinity).isFinite)
+    XCTAssertFalse((Complex<Double>.infinity / Complex(.nan, .nan)).isFinite)
   }
   
 #if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) && LONG_TESTS

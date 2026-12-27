@@ -47,7 +47,7 @@ extension Complex: AlgebraicField {
   @usableFromInline @_alwaysEmitIntoClient @inline(never)
   internal static func rescaledDivide(_ z: Complex, _ w: Complex) -> Complex {
     if w.isZero { return .infinity }
-    if !w.isFinite { return .zero }
+    if !w.isFinite { return z.isFinite ? .zero : .infinity }
     //  Scaling algorithm adapted from Doug Priest's "Efficient Scaling for
     //  Complex Division":
     if w.magnitude < .leastNormalMagnitude {
