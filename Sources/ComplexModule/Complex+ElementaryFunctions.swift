@@ -447,6 +447,7 @@ extension Complex: ElementaryFunctions {
   @inlinable
   public static func sqrt(_ z: Complex) -> Complex {
     let lengthSquared = z.lengthSquared
+    let u: RealType
     if lengthSquared.isNormal {
       // If |z|^2 doesn't overflow, then define u and v by:
       //
@@ -456,21 +457,23 @@ extension Complex: ElementaryFunctions {
       // If x is positive, the result is just w = (u, v). If x is negative,
       // the result is (|v|, copysign(u, y)) instead.
       let norm = RealType.sqrt(lengthSquared)
-      let u = RealType.sqrt((norm + abs(z.x))/2)
-      let v: RealType = z.y / (2*u)
-      if z.x.sign == .plus {
-        return Complex(u, v)
-      } else {
-        return Complex(abs(v), RealType(signOf: z.y, magnitudeOf: u))
-      }
+      u = RealType.sqrt((norm + abs(z.x))/2)
+    } else {
+      if z.isZero { return Complex(0, z.y) }
+      if !z.isFinite { return z }
+      // Scale only the calculation of the larger component. Dividing
+      // z.y by scale can underflow even when z.y / (2*u) is representable.
+      let scale = RealType.maximum(abs(z.x), abs(z.y))
+      let scaled = z.divided(by: scale)
+      let norm = RealType.sqrt(scaled.lengthSquared)
+      u = RealType.sqrt((norm + abs(scaled.x))/2) * RealType.sqrt(scale)
     }
-    // Handle edge cases:
-    if z.isZero { return Complex(0, z.y) }
-    if !z.isFinite { return z }
-    // z is finite but badly-scaled. Rescale and replay by factoring out
-    // the larger of x and y.
-    let scale = RealType.maximum(abs(z.x), abs(z.y))
-    return Complex.sqrt(z.divided(by: scale)).multiplied(by: .sqrt(scale))
+    let v: RealType = z.y / (2*u)
+    if z.x.sign == .plus {
+      return Complex(u, v)
+    } else {
+      return Complex(abs(v), RealType(signOf: z.y, magnitudeOf: u))
+    }
   }
   
   @inlinable

@@ -16,6 +16,42 @@ import RealModule
 import _TestSupport
 
 final class ElementaryFunctionTests: XCTestCase {
+
+  func testSqrtPreservesSmallComponentWhenScaling() {
+    let x = Double(sign: .plus, exponent: 600, significand: 1)
+    let y = Double(sign: .plus, exponent: -600, significand: 1)
+    let large = Double(sign: .plus, exponent: 300, significand: 1)
+    let small = Double(sign: .plus, exponent: -901, significand: 1)
+    XCTAssertEqual(Complex(large, small), Complex<Double>.sqrt(Complex(x, y)))
+    XCTAssertEqual(Complex(large, -small), Complex<Double>.sqrt(Complex(x, -y)))
+    XCTAssertEqual(Complex(small, large), Complex<Double>.sqrt(Complex(-x, y)))
+    XCTAssertEqual(Complex(small, -large), Complex<Double>.sqrt(Complex(-x, -y)))
+
+    let xf = Float(sign: .plus, exponent: 80, significand: 1)
+    let yf = Float(sign: .plus, exponent: -80, significand: 1)
+    let largef = Float(sign: .plus, exponent: 40, significand: 1)
+    let smallf = Float(sign: .plus, exponent: -121, significand: 1)
+    XCTAssertEqual(Complex(largef, smallf), Complex<Float>.sqrt(Complex(xf, yf)))
+    XCTAssertEqual(Complex(smallf, -largef), Complex<Float>.sqrt(Complex(-xf, -yf)))
+  }
+
+  func testSqrtScalingHandlesTinyAndBalancedInputs() {
+    let tinyScale = Double(sign: .plus, exponent: -600, significand: 1)
+    let tinyRoot = Double(sign: .plus, exponent: -300, significand: 1)
+    let small = Double(sign: .plus, exponent: -775, significand: 1)
+    XCTAssertEqual(
+      Complex(tinyRoot, small),
+      Complex<Double>.sqrt(Complex(tinyScale, .leastNonzeroMagnitude))
+    )
+    for exponent in [-600, 0, 600] {
+      let scale = Double(sign: .plus, exponent: exponent, significand: 1)
+      let rootScale = Double(sign: .plus, exponent: exponent / 2, significand: 1)
+      XCTAssertEqual(
+        Complex(2 * rootScale, rootScale),
+        Complex<Double>.sqrt(Complex(3 * scale, 4 * scale))
+      )
+    }
+  }
   
   func testExp<T: Real & FixedWidthFloatingPoint>(_ type: T.Type) {
     // exp(0) = 1
